@@ -1,0 +1,21 @@
+# Include this in your Makefile in place of cocotb's Makefile.sim. That file picks
+# simulators/Makefile.$(SIM) from cocotb's own directory, which a package cannot add to, so
+# this one repeats its few setup lines and then reads the yavs rules.
+#
+#   include $(shell python -m cocotbext.yavs --makefile)
+YAVS_RULES := $(dir $(lastword $(MAKEFILE_LIST)))Makefile.yavs-rules
+
+.PHONY: all
+all: sim
+
+PYTHON_BIN_RES := $(shell cocotb-config --python-bin 2>>/dev/null; echo $$?)
+PYTHON_BIN_RC := $(lastword $(PYTHON_BIN_RES))
+PYTHON_BIN := $(strip $(subst $(PYTHON_BIN_RC)QQQQ,,$(PYTHON_BIN_RES)QQQQ))
+ifneq ($(PYTHON_BIN_RC),0)
+    PYTHON_BIN := python3
+endif
+
+SIM := yavs
+include $(shell $(PYTHON_BIN) -m cocotb_tools.config --makefiles)/Makefile.inc
+
+include $(YAVS_RULES)
