@@ -5,25 +5,21 @@ build-backend = "hatchling.build"
 [project]
 name = "cocotbext-yavs"
 version = "0.1.0"
-description = "cocotb runner and makefile for the yavs VHDL simulator"
+description = "Run cocotb testbenches on the yavs VHDL simulator"
 readme = "README.md"
 requires-python = ">=3.9"
 license = "MIT OR Apache-2.0"
 license-files = ["LICENSE-MIT", "LICENSE-APACHE", "LICENSE-COCOTB"]
 classifiers = ["Framework :: cocotb", "Topic :: Scientific/Engineering :: Electronic Design Automation (EDA)"]
-# Linux uses cocotb's own VHPI library, tested with 2.1.0. The Windows wheel carries a VHPI library
-# linked against one exact cocotb, so it pins it (tools/build_windows_dll.py, hatch_build.py).
-dependencies = [
-    'cocotb>=2.1,<2.2; sys_platform != "win32"',
-    'cocotb==2.1.0; sys_platform == "win32"',
-]
+# the wheels carry a VHPI library linked against one exact cocotb (tools/build_vhpi_lib.py)
+dependencies = ["cocotb==2.1.0"]
 
 [dependency-groups]
 dev = ["pytest"]
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/cocotbext"]
-# the Windows DLL is built before the wheel and is not in git
+# the VHPI library is built before the wheel and is not in git
 artifacts = ["src/cocotbext/yavs/_lib/*"]
 
 [tool.hatch.build.targets.wheel.hooks.custom]

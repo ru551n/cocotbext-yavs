@@ -5,14 +5,16 @@ Two flows: a makefile (cocotb's `Makefile.sim` style) and cocotb's Python runner
 
 ## How it works
 
-yavs speaks VHPI. On Linux this package reuses the VHPI library that cocotb already ships for its NVC
-support (`cocotb-config --lib-entry vhpi nvc`) and loads it with `yavs run --vhpi=`. Nothing is
-compiled and the package is pure Python. That library compares names case-insensitively. That suits VHDL, except for
-extended identifiers that differ only in case (`\Cnt\` and `\cnt\`): they cannot be told apart.
+yavs speaks VHPI. The wheel carries a VHPI library built from cocotb's own VHPI sources, without any
+simulator-specific defines, and `yavs run --vhpi=` loads it. Names are case-sensitive, as VHDL has
+it for extended identifiers: `\Cnt\` and `\cnt\` are two objects and both are reachable. The
+library uses the cocotb you have installed (it finds cocotb's `libgpi` through an rpath relative to
+`site-packages`, so no `LD_LIBRARY_PATH` is needed) and is built for one exact release, so the
+package pins `cocotb==2.1.0`.
 
-**Linux only for now.** A Windows wheel (a VHPI DLL built with MSVC, pinned to one exact cocotb) is
-set up in this repository (`tools/build_windows_dll.py`, `.github/workflows/windows-wheel.yml`)
-but has not been built or run yet. Windows has no `make`, so only the Python runner flow applies there.
+Wheels: Linux `manylinux_2_28` (x86_64, aarch64) and Windows (x86_64), each tested in CI. Windows has no
+`make`, so only the Python runner flow applies there. There is no library for other platforms: the
+sdist installs, but `--vhpi-lib` then stops with an error.
 
 ## Install
 
@@ -20,8 +22,8 @@ but has not been built or run yet. Windows has no `make`, so only the Python run
 pip install cocotbext-yavs
 ```
 
-You also need `yavs` on `PATH` (or `YAVS_BIN` set to the executable). Supported: cocotb 2.1.x
-(tested with 2.1.0), yavs 0.22.1 or later, Linux.
+You also need `yavs` on `PATH` (or `YAVS_BIN` set to the executable). Supported: cocotb 2.1.0, yavs
+0.22.1 or later.
 
 ## Makefile flow
 
@@ -62,9 +64,10 @@ Use `python -m cocotbext.yavs --vhpi-lib` to print the VHPI library path, for yo
 uv run --with . pytest        # needs yavs on PATH or YAVS_BIN
 ```
 
-Runs a small counter through both flows.
+Runs a small counter through both flows and checks that extended identifiers differing only in case are
+both reachable.
 
 ## Licence
 
-MIT OR Apache-2.0, at your option. The Windows wheel also contains code compiled from cocotb
+MIT OR Apache-2.0, at your option. The wheels also contain code compiled from cocotb
 (BSD-3-Clause, `LICENSE-COCOTB`).

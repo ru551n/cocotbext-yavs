@@ -5,7 +5,6 @@ import shutil
 from importlib import resources
 from pathlib import Path
 
-import cocotb_tools.config
 from cocotb_tools import runner as r
 
 __all__ = ["Yavs", "makefile", "vhpi_lib"]
@@ -19,23 +18,21 @@ def makefile() -> str:
 
 
 def vhpi_lib() -> str:
-    """VHPI library for `yavs run --vhpi=`: the bundled DLL on Windows, cocotb's own NVC one elsewhere."""
-    if os.name == "nt":
-        import cocotb
+    """VHPI library for `yavs run --vhpi=`: the one the platform wheel bundles."""
+    import cocotb
 
-        dll, built = _LIB / "cocotbvhpi_yavs.dll", _LIB / "COCOTB_VERSION"
-        if not dll.is_file():
-            raise SystemExit("ERROR: cocotbext-yavs has no VHPI DLL here: install the Windows wheel")
-        if built.read_text().strip() != cocotb.__version__:
-            raise SystemExit(
-                f"ERROR: the VHPI DLL of cocotbext-yavs was built for cocotb {built.read_text().strip()}, "
-                f"found {cocotb.__version__}: install that version"
-            )
-        return str(dll)
-    lib = cocotb_tools.config.lib_entry("vhpi", "nvc")
-    if not Path(lib).is_file():
-        raise SystemExit(f"ERROR: cocotb's VHPI library {lib} not found: cocotbext-yavs needs cocotb 2.1.x")
-    return lib
+    lib = _LIB / ("cocotbvhpi_yavs.dll" if os.name == "nt" else "libcocotbvhpi_yavs.so")
+    built = _LIB / "COCOTB_VERSION"
+    if not lib.is_file() or not built.is_file():
+        raise SystemExit(
+            "ERROR: cocotbext-yavs has no VHPI library here: it ships in the wheels for Linux and Windows (x86_64, aarch64 on Linux)"
+        )
+    if built.read_text().strip() != cocotb.__version__:
+        raise SystemExit(
+            f"ERROR: the VHPI library of cocotbext-yavs was built for cocotb {built.read_text().strip()}, "
+            f"found {cocotb.__version__}: install that version"
+        )
+    return str(lib)
 
 
 class Yavs(r.Runner):

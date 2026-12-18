@@ -43,3 +43,15 @@ def test_runner_flow(work):
     d, env = work
     out = run([sys.executable, "run_runner.py", str(d / "sim_build")], d, env)
     assert "TESTS=2 PASS=2 FAIL=0" in out, out
+
+
+@needs_yavs
+def test_extended_identifiers_differing_in_case(work):
+    d, env = work
+    out = run([sys.executable, "run_runner.py", str(d / "sim_build"), "ext", "test_ext"], d, env)
+    assert "TESTS=1 PASS=1 FAIL=0" in out, out
+
+
+def test_vhpi_lib_is_the_bundled_one():
+    out = subprocess.run([sys.executable, "-m", "cocotbext.yavs", "--vhpi-lib"], text=True, capture_output=True, check=True)
+    assert Path(out.stdout.strip()).parent.name == "_lib"
