@@ -14,8 +14,8 @@ permissions:
   contents: read
 
 env:
-  YAVS: "0.22.1"
-  COCOTB: "2.1.0"
+  YAVS_VERSION: "0.22.1"
+  PIN_COCOTB: "2.1.0"
   COCOTB_SHA: e85fae957d5c93894740b164ea9cc6567015b954 # the v2.1.0 tag
 
 jobs:
@@ -46,17 +46,17 @@ jobs:
 
       - name: cocotb sources of the pinned release
         run: |
-          git clone -q --depth 1 --branch v$COCOTB https://github.com/cocotb/cocotb cocotb-src
+          git clone -q --depth 1 --branch v$PIN_COCOTB https://github.com/cocotb/cocotb cocotb-src
           test "$(git -C cocotb-src rev-parse HEAD)" = "$COCOTB_SHA"
 
       # in the manylinux container: libgpi comes from the installed cocotb at run time, so it is
       # excluded from the wheel; auditwheel only checks the system libraries and sets the tag
       - name: Build the VHPI library and the wheel (manylinux_2_28)
         run: |
-          docker run --rm -v "$PWD:/w" -w /w -e COCOTB -e ARCH=${{ matrix.arch }} \
+          docker run --rm -v "$PWD:/w" -w /w -e PIN_COCOTB -e ARCH=${{ matrix.arch }} \
             quay.io/pypa/manylinux_2_28_${{ matrix.arch }} bash -ec '
               /opt/python/cp313-cp313/bin/python -m venv /v
-              /v/bin/pip install -q cocotb==$COCOTB build
+              /v/bin/pip install -q cocotb==$PIN_COCOTB build
               /v/bin/python tools/build_vhpi_lib.py --cocotb-src cocotb-src
               /v/bin/python -m build --wheel -o raw .
               auditwheel repair --plat manylinux_2_28_$ARCH --exclude libgpi.so -w dist raw/*.whl
@@ -65,8 +65,8 @@ jobs:
 
       - name: yavs
         run: |
-          base=https://github.com/ru551n/yavs/releases/download/v$YAVS
-          tgz=yavs-$YAVS-${{ matrix.arch }}-unknown-linux-gnu.tar.gz
+          base=https://github.com/ru551n/yavs/releases/download/v$YAVS_VERSION
+          tgz=yavs-$YAVS_VERSION-${{ matrix.arch }}-unknown-linux-gnu.tar.gz
           curl -fsSLO $base/$tgz
           curl -fsSLO $base/SHA256SUMS
           grep " $tgz\$" SHA256SUMS | sha256sum -c -
@@ -97,24 +97,24 @@ jobs:
 
       - name: yavs.exe and its VHPI export list
         run: |
-          base=https://github.com/ru551n/yavs/releases/download/v$YAVS
-          zip=yavs-$YAVS-x86_64-pc-windows-msvc.zip
+          base=https://github.com/ru551n/yavs/releases/download/v$YAVS_VERSION
+          zip=yavs-$YAVS_VERSION-x86_64-pc-windows-msvc.zip
           curl -fsSLO $base/$zip
           curl -fsSLO $base/SHA256SUMS
           grep " $zip\$" SHA256SUMS | sha256sum -c -
           7z x -y -oyavs $zip > /dev/null
-          echo "YAVS_BIN=$(cygpath -w "$(find yavs -name yavs.exe | head -1)")" >> "$GITHUB_ENV"
-          curl -fsSLo exports.txt https://raw.githubusercontent.com/ru551n/yavs/v$YAVS/crates/yavs-vhpi/src/exports.txt
+          echo "YAVS_BIN=$(cygpath -w "$PWD/$(find yavs -name yavs.exe | head -1)")" >> "$GITHUB_ENV"
+          curl -fsSLo exports.txt https://raw.githubusercontent.com/ru551n/yavs/v$YAVS_VERSION/crates/yavs-vhpi/src/exports.txt
 
       - name: cocotb sources of the pinned release
         run: |
-          git clone -q --depth 1 --branch v$COCOTB https://github.com/cocotb/cocotb cocotb-src
+          git clone -q --depth 1 --branch v$PIN_COCOTB https://github.com/cocotb/cocotb cocotb-src
           test "$(git -C cocotb-src rev-parse HEAD)" = "$COCOTB_SHA"
 
       - name: Build the VHPI DLL and the wheel
         run: |
           uv venv build-venv
-          uv pip install --python build-venv/Scripts/python.exe cocotb==$COCOTB
+          uv pip install --python build-venv/Scripts/python.exe cocotb==$PIN_COCOTB
           build-venv/Scripts/python.exe tools/build_vhpi_lib.py --cocotb-src cocotb-src --exports exports.txt
           uv build --wheel -o dist
           ls dist

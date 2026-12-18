@@ -6,7 +6,7 @@ $(COCOTB_RESULTS_FILE):
 
 else
 
-YAVS ?= $(or $(YAVS_BIN),yavs)
+YAVS_CMD := $(or $(YAVS_BIN),yavs)
 
 ifdef RTL_LIBRARY
     TOPLEVEL_LIBRARY ?= $(RTL_LIBRARY)
@@ -28,14 +28,14 @@ analyse: $(VHDL_SOURCES) $(SIM_BUILD) $(CUSTOM_COMPILE_DEPS)
 	$(foreach LIB, $(VHDL_LIB_ORDER), $(check_vhdl_sources))
 	$(foreach SOURCES_VAR, $(filter VHDL_SOURCES_%, $(.VARIABLES)), $(check_lib_order))
 	$(foreach LIB_VAR,$(VHDL_LIB_ORDER), \
-		$(YAVS) analyze --std=2008 --work=$(LIB_VAR):$(SIM_BUILD)/$(LIB_VAR) $(YAVS_MAPS) $(COMPILE_ARGS) $(VHDL_SOURCES_$(LIB_VAR)) && ) \
-	$(YAVS) analyze --std=2008 --work=$(TOPLEVEL_LIBRARY):$(SIM_BUILD)/$(TOPLEVEL_LIBRARY) $(YAVS_MAPS) $(COMPILE_ARGS) $(VHDL_SOURCES)
+		$(YAVS_CMD) analyze --std=2008 --work=$(LIB_VAR):$(SIM_BUILD)/$(LIB_VAR) $(YAVS_MAPS) $(COMPILE_ARGS) $(VHDL_SOURCES_$(LIB_VAR)) && ) \
+	$(YAVS_CMD) analyze --std=2008 --work=$(TOPLEVEL_LIBRARY):$(SIM_BUILD)/$(TOPLEVEL_LIBRARY) $(YAVS_MAPS) $(COMPILE_ARGS) $(VHDL_SOURCES)
 
 $(COCOTB_RESULTS_FILE): analyse $(CUSTOM_SIM_DEPS)
 	$(RM) $(COCOTB_RESULTS_FILE)
 
 	$(COCOTB_ENV) \
-	  $(SIM_CMD_PREFIX) $(YAVS) run --std=2008 --work=$(TOPLEVEL_LIBRARY):$(SIM_BUILD)/$(TOPLEVEL_LIBRARY) $(YAVS_MAPS) \
+	  $(SIM_CMD_PREFIX) $(YAVS_CMD) run --std=2008 --work=$(TOPLEVEL_LIBRARY):$(SIM_BUILD)/$(TOPLEVEL_LIBRARY) $(YAVS_MAPS) \
 	  --resolution=$(YAVS_RESOLUTION) $(YAVS_E_ARGS) --vhpi=$(YAVS_VHPI_LIB) \
 	  $(YAVS_R_ARGS) $(COCOTB_TOPLEVEL) $(call deprecate,PLUSARGS,COCOTB_PLUSARGS) $(SIM_CMD_SUFFIX)
 
