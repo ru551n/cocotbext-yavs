@@ -45,9 +45,11 @@ def run(cmd):
 gpi = sorted((share / "lib/gpi/vhpi").glob("*.cpp"))
 if not WINDOWS:
     lib = out / "libcocotbvhpi_yavs.so"
-    # the old libstdc++ string ABI: that is the one of cocotb's own libgpi
+    # the libstdc++ string ABI must be that of cocotb's libgpi (its wheels differ: the x86_64 one
+    # has the old ABI, GpiObjHdl::initialise(std::string const&, ...) is mangled with `Ss`)
+    old_abi = b"_ZN9GpiObjHdl10initialiseERKSsS1_" in (libs / "libgpi.so").read_bytes()
     run([os.environ.get("CXX", "c++"), "-std=c++11", "-O2", "-shared", "-fPIC", "-DCOCOTBVHPI_EXPORTS", "-D__STDC_FORMAT_MACROS",
-         "-D_GLIBCXX_USE_CXX11_ABI=0", f"-I{share / 'include'}", f"-I{src / 'src/cocotb'}", *gpi,
+         f"-D_GLIBCXX_USE_CXX11_ABI={0 if old_abi else 1}", f"-I{share / 'include'}", f"-I{src / 'src/cocotb'}", *gpi,
          "-o", lib, f"-L{libs}", "-lgpi", "-Wl,-rpath,$ORIGIN/../../../cocotb/libs"])
 else:
     lib = out / "cocotbvhpi_yavs.dll"
